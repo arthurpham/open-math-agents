@@ -1,21 +1,9 @@
 import OMAReductions.R_Erdos677_erdos_677_R1
 
-/-! For k = 1 the lcm of the interval (t, t+1] is t + 1. For k = 2 it is lcm(t+1, t+2) =
-(t+1)(t+2), since consecutive integers are coprime. Both are strictly increasing in t, so
-m ≥ n + k gives different values. -/
-
 theorem OMA.solution : OMA.R_Erdos677_erdos_677_R1.H1 := by
   intro m n k hk hk2 hmn
   interval_cases k
-  · have e : ∀ t : ℕ, Finset.lcmInterval t 1 = t + 1 := by
-      intro t
-      have hI : Finset.Ioc t (t + 1) = {t + 1} := by
-        ext x
-        simp only [Finset.mem_Ioc, Finset.mem_singleton]
-        omega
-      rw [Finset.lcmInterval, hI, Finset.lcm_singleton]
-      simp
-    rw [e, e]
+  · simp [Finset.lcmInterval]
     omega
   · have e : ∀ t : ℕ, Finset.lcmInterval t 2 = (t + 1) * (t + 2) := by
       intro t
