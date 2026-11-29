@@ -1,41 +1,71 @@
 import OMAReductions.R_Erdos142_erdos_142_variants_lower_R1_H2_R14_H2_R1
 import Mathlib
 
--- Step Erdos142.erdos_142.variants.lower.R1.H2.R14.H2.R1.H2: hypothesis H2 of reduction Erdos142.erdos_142.variants.lower.R1.H2.R14.H2.R1
--- Credit: @futurum-dev
+open Filter
 
-/-! Take c = (2m + 1) / (2m) and i >= 2m(m + 1). Then j >= 2m, so j (2m + 1) <= 2 i, i.e. m j c <= i, and
-(log N)^c <= (2^(m j))^c = 2^(m j c) <= 2^i. -/
+lemma erdos142_key_inequality (m i j : ℕ) (hm : 0 < m)
+    (hi : m * (2 * m + 1) ≤ i) (hij : (m + 1) * j ≤ i + m) :
+    ((2 * (m : ℝ) + 1) / (2 * m)) * (m : ℝ) * (j : ℝ) ≤ (i : ℝ) := by
+  have hmR : (0 : ℝ) < m := by exact_mod_cast hm
+  have hm1R : (0 : ℝ) < (m : ℝ) + 1 := by positivity
+  let c : ℝ := (2 * (m : ℝ) + 1) / (2 * m)
+  let q : ℝ := c * (m : ℝ) / ((m : ℝ) + 1)
+  have hqeq : q = (2 * (m : ℝ) + 1) / (2 * ((m : ℝ) + 1)) := by
+    dsimp [q, c]
+    field_simp
+  have hqnonneg : 0 ≤ q := by
+    dsimp [q, c]
+    positivity
+  have hijR : ((m + 1 : ℕ) * j : ℝ) ≤ (i + m : ℕ) := by exact_mod_cast hij
+  have hijR' : (((m : ℝ) + 1) * (j : ℝ)) ≤ (i : ℝ) + m := by
+    norm_num at hijR ⊢
+    exact hijR
+  have hqscale : q * (((m : ℝ) + 1) * (j : ℝ)) ≤ q * ((i : ℝ) + m) :=
+    mul_le_mul_of_nonneg_left hijR' hqnonneg
+  have hqidem : q * (((m : ℝ) + 1) * (j : ℝ)) = c * (m : ℝ) * (j : ℝ) := by
+    dsimp [q]
+    field_simp
+  have hqbound : q * ((i : ℝ) + m) ≤ (i : ℝ) := by
+    rw [hqeq]
+    rw [div_mul_eq_mul_div, div_le_iff₀ (by positivity : (0 : ℝ) < 2 * ((m : ℝ) + 1))]
+    have hiR : (m : ℝ) * (2 * m + 1) ≤ i := by exact_mod_cast hi
+    nlinarith
+  have hmain : c * (m : ℝ) * (j : ℝ) ≤ i := by
+    rw [← hqidem]
+    exact hqscale.trans hqbound
+  simpa [c] using hmain
 
 theorem OMA.solution : OMA.R_Erdos142_erdos_142_variants_lower_R1_H2_R14_H2_R1.H2 := by
   intro m hm
-  have hm' : (0 : ℝ) < m := by exact_mod_cast hm
-  have h2m : (0 : ℝ) < 2 * m := by linarith
-  have hc : (1 : ℝ) < (2 * m + 1) / (2 * m) := by
-    rw [one_lt_div h2m]
-    linarith
-  refine ⟨(2 * m + 1) / (2 * m), hc, ?_⟩
-  refine Filter.eventually_atTop.mpr ⟨2 * m * (m + 1), ?_⟩
-  intro i hi j N hN h1 h2 h3
-  have hj : 2 * m ≤ j := by
-    have h5 : (m + 1) * (2 * m) ≤ (m + 1) * j := by
-      calc (m + 1) * (2 * m) = 2 * m * (m + 1) := by ring
-        _ ≤ i := hi
-        _ ≤ (m + 1) * j := h1
-    exact Nat.le_of_mul_le_mul_left h5 (by omega)
-  have hjN : j * (2 * m + 1) ≤ 2 * i := by nlinarith
-  have hexp : ((m * j : ℕ) : ℝ) * ((2 * m + 1) / (2 * m)) ≤ (i : ℝ) := by
-    rw [← mul_div_assoc, div_le_iff₀ h2m]
-    have h4 : ((j * (2 * m + 1) : ℕ) : ℝ) ≤ ((2 * i : ℕ) : ℝ) := by exact_mod_cast hjN
-    push_cast at h4 ⊢
-    nlinarith [mul_le_mul_of_nonneg_left h4 hm'.le]
-  have hN' : (0 : ℝ) < N := by exact_mod_cast hN
-  have hL0 : 0 ≤ Real.log (N : ℝ) := Real.log_nonneg (by exact_mod_cast hN)
-  have hL : Real.log (N : ℝ) ≤ (2 : ℝ) ^ (m * j) := (Real.log_le_iff_le_exp hN').mpr h3
-  calc Real.log (N : ℝ) ^ ((2 * (m : ℝ) + 1) / (2 * m))
-      ≤ ((2 : ℝ) ^ (m * j)) ^ ((2 * (m : ℝ) + 1) / (2 * m)) :=
-        Real.rpow_le_rpow hL0 hL (le_of_lt (lt_trans one_pos hc))
-    _ = (2 : ℝ) ^ (((m * j : ℕ) : ℝ) * ((2 * m + 1) / (2 * m))) := by
-        rw [← Real.rpow_natCast, ← Real.rpow_mul (by norm_num)]
-    _ ≤ (2 : ℝ) ^ ((i : ℕ) : ℝ) := Real.rpow_le_rpow_of_exponent_le (by norm_num) hexp
-    _ = (2 : ℝ) ^ i := Real.rpow_natCast 2 i
+  let c : ℝ := (2 * (m : ℝ) + 1) / (2 * m)
+  have hmR : (0 : ℝ) < m := by exact_mod_cast hm
+  have hcpos : 0 < c := by dsimp [c]; positivity
+  have hc1 : 1 < c := by
+    dsimp [c]
+    rw [lt_div_iff₀ (by positivity : (0 : ℝ) < 2 * m)]
+    nlinarith
+  refine ⟨c, hc1, eventually_atTop.mpr ⟨m * (2 * m + 1), fun i hi => ?_⟩⟩
+  intro j N hNpos hijlo hij hNexp
+  have hkey0 := erdos142_key_inequality m i j hm hi hij
+  have hkey : ((m * j : ℕ) : ℝ) * c ≤ (i : ℝ) := by
+    have h := hkey0
+    have hmcast : ((m * j : ℕ) : ℝ) = (m : ℝ) * j := by norm_num
+    rw [hmcast]
+    dsimp [c] at h ⊢
+    nlinarith [h]
+  have hN1 : (1 : ℝ) ≤ N := by exact_mod_cast hNpos
+  have hlog_nonneg : 0 ≤ Real.log (N : ℝ) := Real.log_nonneg hN1
+  have hlogle : Real.log (N : ℝ) ≤ (2 : ℝ) ^ (m * j) := by
+    have hNposR : (0 : ℝ) < N := by exact_mod_cast hNpos
+    have h := Real.log_le_log hNposR hNexp
+    rwa [Real.log_exp] at h
+  have hpow1 : (Real.log (N : ℝ)) ^ c ≤ ((2 : ℝ) ^ (m * j)) ^ c :=
+    Real.rpow_le_rpow hlog_nonneg hlogle hcpos.le
+  have hp2eq : ((2 : ℝ) ^ (m * j)) ^ c = (2 : ℝ) ^ (((m * j : ℕ) : ℝ) * c) := by
+    exact (Real.rpow_natCast_mul (by norm_num : (0 : ℝ) ≤ 2) (m * j) c).symm
+  have hpow2 : (2 : ℝ) ^ (((m * j : ℕ) : ℝ) * c) ≤ (2 : ℝ) ^ (i : ℝ) :=
+    Real.rpow_le_rpow_of_exponent_le (by norm_num : (1 : ℝ) ≤ 2) hkey
+  have hfinal : (Real.log (N : ℝ)) ^ c ≤ (2 : ℝ) ^ (i : ℝ) := by
+    rw [hp2eq] at hpow1
+    exact hpow1.trans hpow2
+  simpa using hfinal
